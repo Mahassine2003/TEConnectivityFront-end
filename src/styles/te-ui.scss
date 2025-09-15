@@ -1,0 +1,290 @@
+/* ===== COMPOSANTS UI UNIFIÉS TE CONNECT ===== */
+
+/* ===== BADGES UNIFIÉS ===== */
+.te-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px;
+  border-radius: var(--te-radius-pill);
+  font-weight: 600;
+  font-size: 0.85rem;
+  border: none !important;
+  text-transform: none;
+  letter-spacing: 0.025em;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Variantes des badges */
+.te-badge--admin {
+  background: var(--te-orange) !important;
+  color: var(--te-white) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.te-badge--active {
+  background: #E7F6EC !important;
+  color: #1F7A3E !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.te-badge--inactive {
+  background: #FDECEC !important;
+  color: #A32626 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.te-badge--suspended {
+  background: #FFF3CD !important;
+  color: #856404 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.te-badge--supervisor {
+  background: #E3F2FD !important;
+  color: #1565C0 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.te-badge--technician {
+  background: #F3E5F5 !important;
+  color: #7B1FA2 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* ===== MODAL UNIFIÉE ===== */
+.te-modal {
+  .p-dialog {
+    border-radius: 16px;
+    box-shadow: none !important;
+    border: none !important;
+    overflow: hidden;
+    outline: none !important;
+  }
+
+  .p-dialog-header {
+    background: var(--te-orange);
+    color: var(--te-white);
+    border: none !important;
+    padding: 1.5rem;
+    border-radius: 16px 16px 0 0;
+    outline: none !important;
+  }
+
+  .p-dialog-title {
+    color: var(--te-white);
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0;
+  }
+
+  .p-dialog-header-icon {
+    background: rgba(255, 255, 255, 0.15);
+    color: var(--te-white);
+    border: none !important;
+    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+    outline: none !important;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.25);
+      transform: scale(1.05);
+    }
+
+    &:focus {
+      outline: none !important;
+    }
+  }
+
+  .p-dialog-content {
+    padding: 2rem;
+    border: none !important;
+    background: var(--te-white);
+    outline: none !important;
+  }
+
+  .p-dialog-footer {
+    padding: 1.5rem 2rem;
+    border: none !important;
+    background: #F9FAFB;
+    border-radius: 0 0 16px 16px;
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    outline: none !important;
+  }
+}
+
+/* ===== MODAL CUSTOM (pour les modals non-PrimeNG) ===== */
+.te-modal-custom {
+  .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+  }
+
+  .modal-content {
+    background: var(--te-white);
+    border-radius: 16px;
+    box-shadow: none !important;
+    max-width: 500px;
+    width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
+    border: none !important;
+    outline: none !important;
+  }
+
+  .modal-header {
+    background: var(--te-orange);
+    color: var(--te-white);
+    padding: 1.5rem;
+    border-radius: 16px 16px 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: none !important;
+    outline: none !important;
+  }
+
+  .modal-header h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--te-white);
+  }
+
+  .close-btn {
+    background: rgba(255, 255, 255, 0.15);
+    color: var(--te-white);
+    border: none !important;
+    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+    outline: none !important;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.25);
+      transform: scale(1.05);
+    }
+
+    &:focus {
+      outline: none !important;
+    }
+  }
+
+  .modal-body {
+    padding: 2rem;
+    background: var(--te-white);
+    border: none !important;
+    outline: none !important;
+  }
+
+  .info-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 0;
+    border-bottom: 1px solid #E5E7EB;
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    label {
+      font-weight: 600;
+      color: var(--te-text);
+      min-width: 120px;
+      font-size: 0.9rem;
+    }
+
+    span {
+      color: #6B7280;
+      text-align: right;
+      font-size: 0.9rem;
+
+      &.te-badge {
+        margin: 0;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+      }
+    }
+  }
+}
+
+/* ===== SUPPRESSION FORCÉE DE TOUS LES CONTOURS ===== */
+.te-modal-custom *,
+.te-badge *,
+[class*="te-badge"] * {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* ===== UTILITAIRES ===== */
+.te-text-center {
+  text-align: center;
+}
+
+.te-text-left {
+  text-align: left;
+}
+
+.te-text-right {
+  text-align: right;
+}
+
+.te-mt-1 { margin-top: 0.25rem; }
+.te-mt-2 { margin-top: 0.5rem; }
+.te-mt-3 { margin-top: 0.75rem; }
+.te-mt-4 { margin-top: 1rem; }
+.te-mt-5 { margin-top: 1.25rem; }
+.te-mt-6 { margin-top: 1.5rem; }
+
+.te-mb-1 { margin-bottom: 0.25rem; }
+.te-mb-2 { margin-bottom: 0.5rem; }
+.te-mb-3 { margin-bottom: 0.75rem; }
+.te-mb-4 { margin-bottom: 1rem; }
+.te-mb-5 { margin-bottom: 1.25rem; }
+.te-mb-6 { margin-bottom: 1.5rem; }

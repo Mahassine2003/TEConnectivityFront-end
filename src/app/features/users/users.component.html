@@ -1,0 +1,674 @@
+<div class="users-container">
+  <!-- Navigation unifiée -->
+  <app-unified-navbar
+    [userName]="currentUser?.firstName || 'User'"
+    [userRole]="currentUser?.role || ''"
+    [showAccountButton]="true"
+    (accountClick)="showAccountInfo()"
+    (logout)="logout()">
+  </app-unified-navbar>
+
+  <!-- Contenu principal -->
+  <div class="main-content">
+    <div class="users-card">
+      <!-- En-tête de la page -->
+      <div class="page-header-container">
+        <div class="page-header">
+          <h1>
+            <span class="title-bar"></span>
+            User Management
+          </h1>
+          <div class="action-buttons">
+            <button class="create-user-btn" (click)="openCreateModal()">
+              <i class="pi pi-user-plus"></i>
+              <span>Create User</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barre de recherche -->
+      <div class="search-container">
+        <div class="search-wrapper">
+          <i class="pi pi-search search-icon"></i>
+          <input 
+            type="text" 
+            [(ngModel)]="searchTerm" 
+            (input)="filterUsers()"
+            placeholder="Search users by name, email, or TE ID..." 
+            class="search-input">
+        </div>
+      </div>
+
+  <!-- Alert messages -->
+  <div *ngIf="error" class="alert alert-error">
+    <span class="alert-icon">!</span>
+    {{ error }}
+  </div>
+
+  <div *ngIf="success" class="alert alert-success">
+    <span class="alert-icon">✓</span>
+    {{ success }}
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading">
+    <div class="spinner"></div>
+    <p>Loading...</p>
+  </div>
+
+      <!-- Users table -->
+      <div class="users-table-container" *ngIf="!loading">
+        <div class="table-header">
+          <h2>Users List</h2>
+          <div class="table-actions">
+            <button class="btn btn-secondary" (click)="loadUsers()">
+              <span class="btn-icon">↻</span>
+              Refresh
+            </button>
+          </div>
+        </div>
+
+    <div class="table-responsive">
+      <table class="users-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>TE ID</th>
+            <th>Role</th>
+            <th>Supervisor</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let user of filteredUsers | slice:startIndex:endIndex" class="user-row">
+            <td class="user-name">
+              <div class="user-avatar">
+                {{ user.firstName.charAt(0) }}{{ user.lastName.charAt(0) }}
+              </div>
+              <div class="user-info">
+                <span class="full-name">{{ user.firstName }} {{ user.lastName }}</span>
+                <span class="contract-type" *ngIf="user.contractType">{{ user.contractType }}</span>
+              </div>
+            </td>
+            <td class="user-email">{{ user.email }}</td>
+            <td class="user-teid">{{ user.teId }}</td>
+            <td class="user-role">
+              <span class="role-badge role-{{ user.role.toLowerCase() }}">
+                {{ getRoleLabel(user.role) }}
+              </span>
+            </td>
+            <td class="user-supervisor">
+              <span class="supervisor-info" *ngIf="user.supervisorId; else noSupervisor">
+                {{ getSupervisorName(user.supervisorId) }}
+              </span>
+              <ng-template #noSupervisor>
+                <span class="no-supervisor">None</span>
+              </ng-template>
+            </td>
+            <td class="user-status">
+              <span class="status-badge" [ngClass]="getStatusClass(user.accountStatus)">
+                {{ getStatusLabel(user.accountStatus) }}
+              </span>
+            </td>
+            <td class="user-actions">
+              <div class="action-buttons">
+                <button class="btn btn-edit" (click)="openEditModal(user)" title="Edit">
+                  <span class="btn-icon">✏</span>
+                </button>
+                <button 
+                  class="btn btn-assign" 
+                  (click)="openAssignSupervisorModal(user)" 
+                  title="Assign or Change Supervisor">
+                  <span class="btn-icon">👤</span>
+                </button>
+                <button class="btn btn-delete" (click)="openDeleteModal(user)" title="Delete">
+                  <span class="btn-icon">🗑</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+        <!-- Pagination Row -->
+        <tfoot>
+          <tr class="pagination-row">
+            <td colspan="7">
+              <div class="table-pagination">
+                <div class="pagination-info">
+                  <span>Page {{ currentPage }} of {{ totalPages }} ({{ filteredUsers.length }} users)</span>
+                </div>
+                <div class="pagination-controls">
+                  <button 
+                    class="btn btn-pagination" 
+                    [disabled]="currentPage === 1"
+                    (click)="previousPage()">
+                    <span class="btn-icon">←</span>
+                    Previous
+                  </button>
+                  <button 
+                    class="btn btn-pagination" 
+                    [disabled]="!canLoadMore"
+                    (click)="nextPage()">
+                    Next
+                    <span class="btn-icon">→</span>
+                  </button>
+                </div>
+              </div>
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+           <!-- Message if no users -->
+       <div *ngIf="filteredUsers.length === 0" class="no-users">
+         <div class="no-users-icon">👥</div>
+         <h3>No users found</h3>
+         <p>Start by creating your first user</p>
+       </div>
+     </div>
+   </div>
+ </div>
+
+
+
+  <!-- Edit modal -->
+  <div *ngIf="showEditModal" class="modal-overlay" (click)="closeEditModal()">
+    <div class="modal edit-user-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Edit User</h3>
+        <button class="modal-close" (click)="closeEditModal()">×</button>
+      </div>
+      
+      <form [formGroup]="editForm" (ngSubmit)="saveUser()" class="modal-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="firstName"><i class="pi pi-user"></i> First Name *</label>
+            <input type="text" id="firstName" formControlName="firstName" class="form-input">
+          </div>
+          <div class="form-group">
+            <label for="lastName"><i class="pi pi-user"></i> Last Name *</label>
+            <input type="text" id="lastName" formControlName="lastName" class="form-input">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="email"><i class="pi pi-envelope"></i> Email *</label>
+          <input type="email" id="email" formControlName="email" class="form-input">
+        </div>
+
+        <div class="form-group">
+          <label for="station"><i class="pi pi-map-marker"></i> Station</label>
+          <input type="text" id="station" formControlName="station" class="form-input" placeholder="Enter station">
+        </div>
+
+        <div class="form-group">
+          <label for="password"><i class="pi pi-lock"></i> New Password (optional - leave empty to keep current)</label>
+          <input type="password" id="password" formControlName="password" class="form-input" placeholder="Enter new password or leave empty to keep current">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="accountStatus"><i class="pi pi-info-circle"></i> Status *</label>
+            <select id="accountStatus" formControlName="accountStatus" class="form-select">
+              <option value="">Select a status</option>
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+              <option value="Suspended">Suspended</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="contractType"><i class="pi pi-briefcase"></i> Contract Type</label>
+            <input type="text" id="contractType" formControlName="contractType" class="form-input">
+          </div>
+          <div class="form-group">
+            <label for="soldeDeConge"><i class="pi pi-calendar-minus"></i> Leave Balance</label>
+            <input type="number" id="soldeDeConge" formControlName="soldeDeConge" class="form-input">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="startDate"><i class="pi pi-calendar"></i> Start Date</label>
+            <input type="date" id="startDate" formControlName="startDate" class="form-input">
+          </div>
+          <div class="form-group">
+            <label for="endDate"><i class="pi pi-calendar"></i> End Date</label>
+            <input type="date" id="endDate" formControlName="endDate" class="form-input">
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="closeEditModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="!editForm.valid || loading">
+            <span *ngIf="loading" class="spinner-small"></span>
+            {{ loading ? 'Saving...' : 'Save' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create user modal -->
+  <div *ngIf="showCreateModal" class="modal-overlay enhanced-modal-overlay" (click)="closeCreateModal()">
+    <div class="modal enhanced-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header enhanced-modal-header">
+        <h3 class="modal-title">
+          Create New User
+        </h3>
+        <button class="modal-close enhanced-close-btn" (click)="closeCreateModal()">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+      
+      <form [formGroup]="createForm" (ngSubmit)="createUser()" class="modal-form enhanced-form">
+        <!-- Section d'information -->
+        <div class="form-info enhanced-info">
+          <div class="info-content">
+            <div class="info-icon">
+              <i class="pi pi-info-circle"></i>
+            </div>
+            <div class="info-text">
+              <h4 class="info-title">User Account Creation</h4>
+              <p class="info-description">
+                Fill in the details below to create a new user account. All fields marked with * are required.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Informations personnelles -->
+        <div class="form-section enhanced-section">
+          <h4 class="section-title">
+            <i class="pi pi-user"></i>
+            Personal Information
+          </h4>
+          <div class="form-row enhanced-row">
+            <div class="form-group enhanced-group">
+              <label for="createFirstName" class="enhanced-label">
+                <i class="pi pi-user"></i>
+                First Name *
+              </label>
+              <input type="text" id="createFirstName" formControlName="firstName" class="form-input enhanced-input" placeholder="Enter first name">
+            </div>
+            <div class="form-group enhanced-group">
+              <label for="createLastName" class="enhanced-label">
+                <i class="pi pi-user"></i>
+                Last Name *
+              </label>
+              <input type="text" id="createLastName" formControlName="lastName" class="form-input enhanced-input" placeholder="Enter last name">
+            </div>
+          </div>
+          <div class="form-group enhanced-group">
+            <label for="createStation" class="enhanced-label">
+              <i class="pi pi-map-marker"></i>
+              Station
+            </label>
+            <input type="text" id="createStation" formControlName="station" class="form-input enhanced-input" placeholder="Enter station">
+          </div>
+        </div>
+
+        <!-- Informations professionnelles -->
+        <div class="form-section enhanced-section">
+          <h4 class="section-title">
+            <i class="pi pi-id-card"></i>
+            Professional Information
+          </h4>
+          <div class="form-row enhanced-row">
+            <div class="form-group enhanced-group">
+              <label for="createTeId" class="enhanced-label">
+                <i class="pi pi-hashtag"></i>
+                TE ID *
+              </label>
+              <input type="text" id="createTeId" formControlName="teId" class="form-input enhanced-input" placeholder="Enter TE ID">
+            </div>
+            <div class="form-group enhanced-group">
+              <label for="createEmail" class="enhanced-label">
+                <i class="pi pi-envelope"></i>
+                Email *
+              </label>
+              <input type="email" id="createEmail" formControlName="email" class="form-input enhanced-input" placeholder="Enter email address">
+            </div>
+          </div>
+        </div>
+
+        <!-- Sécurité -->
+        <div class="form-section enhanced-section">
+          <h4 class="section-title">
+            <i class="pi pi-lock"></i>
+            Security
+          </h4>
+          <div class="form-group enhanced-group">
+            <label for="createPassword" class="enhanced-label">
+              <i class="pi pi-key"></i>
+              Password *
+            </label>
+            <input type="password" id="createPassword" formControlName="password" class="form-input enhanced-input" placeholder="Enter password">
+          </div>
+        </div>
+
+        <!-- Informations contractuelles -->
+        <div class="form-section enhanced-section">
+          <h4 class="section-title">
+            <i class="pi pi-file-edit"></i>
+            Contract Details
+          </h4>
+          <div class="form-row enhanced-row">
+            <div class="form-group enhanced-group">
+              <label for="createContractType" class="enhanced-label">
+                <i class="pi pi-briefcase"></i>
+                Contract Type
+              </label>
+              <input type="text" id="createContractType" formControlName="contractType" class="form-input enhanced-input" placeholder="e.g., Full-time, Part-time">
+            </div>
+            <div class="form-group enhanced-group">
+              <label for="createSoldeDeConge" class="enhanced-label">
+                <i class="pi pi-calendar-times"></i>
+                Leave Balance
+              </label>
+              <input type="number" id="createSoldeDeConge" formControlName="soldeDeConge" class="form-input enhanced-input" placeholder="Enter leave balance">
+            </div>
+          </div>
+        </div>
+
+        <!-- Dates -->
+        <div class="form-section enhanced-section">
+          <h4 class="section-title">
+            <i class="pi pi-calendar"></i>
+            Employment Dates
+          </h4>
+          <div class="form-row enhanced-row">
+            <div class="form-group enhanced-group">
+              <label for="createStartDate" class="enhanced-label">
+                <i class="pi pi-calendar-plus"></i>
+                Start Date
+              </label>
+              <input type="date" id="createStartDate" formControlName="startDate" class="form-input enhanced-input">
+            </div>
+            <div class="form-group enhanced-group">
+              <label for="createEndDate" class="enhanced-label">
+                <i class="pi pi-calendar-minus"></i>
+                End Date
+              </label>
+              <input type="date" id="createEndDate" formControlName="endDate" class="form-input enhanced-input">
+            </div>
+          </div>
+        </div>
+
+        <!-- Actions du formulaire -->
+        <div class="modal-actions enhanced-actions">
+          <button type="button" class="enhanced-cancel-btn" (click)="closeCreateModal()">
+            Cancel
+          </button>
+          <button type="submit" class="enhanced-create-btn" [disabled]="!createForm.valid || loading">
+            <span *ngIf="loading" class="spinner-small"></span>
+            {{ loading ? 'Creating...' : 'Create User' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Assign supervisor modal -->
+  <div *ngIf="showAssignModal" class="modal-overlay" (click)="closeAssignSupervisorModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Assign Supervisor</h3>
+        <button class="modal-close" (click)="closeAssignSupervisorModal()">×</button>
+      </div>
+      
+      <div class="modal-content">
+        <p class="modal-description">
+          Assign a supervisor to <strong>{{ assigningSupervisor?.firstName }} {{ assigningSupervisor?.lastName }}</strong> ({{ assigningSupervisor?.teId }})
+        </p>
+        <p class="modal-note">
+          <i class="pi pi-info-circle"></i>
+          Only Admin users can be assigned as supervisors. You can change the supervisor at any time.
+        </p>
+        
+        <form [formGroup]="assignSupervisorForm" (ngSubmit)="assignSupervisor()" class="modal-form">
+          <div class="form-group">
+            <label for="supervisorId">Supervisor *</label>
+            <select id="supervisorId" formControlName="supervisorId" class="form-select">
+              <option value="">Select a supervisor</option>
+              <option *ngFor="let admin of admins" [value]="admin.id">
+                {{ admin.firstName }} {{ admin.lastName }} ({{ admin.teId }})
+              </option>
+            </select>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" (click)="closeAssignSupervisorModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="!assignSupervisorForm.valid || loading">
+              <span *ngIf="loading" class="spinner-small"></span>
+              {{ loading ? 'Assigning...' : 'Assign' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete modal -->
+  <div *ngIf="showDeleteModal" class="modal-overlay" (click)="closeDeleteModal()">
+    <div class="modal modal-danger" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Confirm Deletion</h3>
+        <button class="modal-close" (click)="closeDeleteModal()">×</button>
+      </div>
+      
+      <div class="modal-content">
+        <div class="delete-warning">
+          <div class="warning-icon">!</div>
+          <h4>Are you sure you want to delete this user?</h4>
+          <p>
+            <strong>{{ userToDelete?.firstName }} {{ userToDelete?.lastName }}</strong> 
+            ({{ userToDelete?.teId }}) will be permanently deleted.
+          </p>
+          <p class="warning-text">This action is irreversible!</p>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="closeDeleteModal()">Cancel</button>
+          <button type="button" class="btn btn-danger" (click)="deleteUser()" [disabled]="loading">
+            <span *ngIf="loading" class="spinner-small"></span>
+            {{ loading ? 'Deleting...' : 'Delete Permanently' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account Information Modal -->
+  <div class="te-modal-custom">
+    <div class="modal-overlay" *ngIf="showAccountModal" (click)="closeAccountInfo()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h2>Account Information</h2>
+          <div class="header-actions">
+            <button class="edit-btn" (click)="openEditProfileModal()" title="Edit Profile">
+              <i class="pi pi-pencil"></i>
+              Edit
+            </button>
+            <button class="close-btn" (click)="closeAccountInfo()">×</button>
+          </div>
+        </div>
+        <div class="modal-body">
+          <div class="info-item">
+            <label>Full Name</label>
+            <span>{{ currentUser?.firstName }} {{ currentUser?.lastName || 'Not defined' }}</span>
+          </div>
+          <div class="info-item">
+            <label>Email</label>
+            <span>{{ currentUser?.email }}</span>
+          </div>
+          <div class="info-item">
+            <label>TE ID</label>
+            <span>{{ currentUser?.teId || 'Not defined' }}</span>
+          </div>
+          <div class="info-item">
+            <label>Station</label>
+            <span>{{ currentUser?.station || 'Not defined' }}</span>
+          </div>
+          <div class="info-item">
+            <label>Role</label>
+            <span class="te-badge te-badge--admin">{{ currentUser?.role }}</span>
+          </div>
+          <div class="info-item">
+            <label>Account Status</label>
+            <span class="te-badge te-badge--active">{{ currentUser?.accountStatus || 'Not defined' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Profile Modal -->
+  <div class="te-modal-custom">
+    <div class="modal-overlay" *ngIf="showEditProfileModal" (click)="closeEditProfileModal()">
+      <div class="modal-content large-modal" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h2>Edit My Profile</h2>
+          <button class="close-btn" (click)="closeEditProfileModal()">×</button>
+        </div>
+        <div class="modal-body">
+          <form [formGroup]="editProfileForm" (ngSubmit)="updateMyProfile()">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="editFirstName">First Name</label>
+                <input 
+                  type="text" 
+                  id="editFirstName" 
+                  formControlName="firstName" 
+                  class="form-input" 
+                  placeholder="Enter first name"
+                />
+              </div>
+              
+              <div class="form-group">
+                <label for="editLastName">Last Name</label>
+                <input 
+                  type="text" 
+                  id="editLastName" 
+                  formControlName="lastName" 
+                  class="form-input" 
+                  placeholder="Enter last name"
+                />
+              </div>
+              
+              <div class="form-group">
+                <label for="editEmail">Email</label>
+                <input 
+                  type="email" 
+                  id="editEmail" 
+                  formControlName="email" 
+                  class="form-input" 
+                  placeholder="Enter email"
+                />
+              </div>
+              
+              <div class="form-group">
+                <label for="editTeId">TE ID</label>
+                <input 
+                  type="text" 
+                  id="editTeId" 
+                  formControlName="teId" 
+                  class="form-input" 
+                  placeholder="Enter TE ID"
+                />
+              </div>
+              
+              <div class="form-group">
+                <label for="editStation">Station</label>
+                <input 
+                  type="text" 
+                  id="editStation" 
+                  formControlName="station" 
+                  class="form-input" 
+                  placeholder="Enter station"
+                />
+              </div>
+              
+              <div class="form-group">
+                <label for="editContractType">Contract Type</label>
+                <input 
+                  type="text" 
+                  id="editContractType" 
+                  formControlName="contractType" 
+                  class="form-input" 
+                  placeholder="Enter contract type"
+                />
+              </div>
+              
+              <div class="form-group">
+                <label for="editStartDate">Start Date</label>
+                <input 
+                  type="date" 
+                  id="editStartDate" 
+                  formControlName="startDate" 
+                  class="form-input"
+                />
+              </div>
+              
+              <div class="form-group">
+                <label for="editEndDate">End Date</label>
+                <input 
+                  type="date" 
+                  id="editEndDate" 
+                  formControlName="endDate" 
+                  class="form-input"
+                />
+              </div>
+              
+              <div class="form-group">
+                <label for="editSoldeDeConge">Leave Balance</label>
+                <input 
+                  type="number" 
+                  id="editSoldeDeConge" 
+                  formControlName="soldeDeConge" 
+                  class="form-input" 
+                  placeholder="Enter leave balance"
+                  min="0"
+                />
+              </div>
+              
+              <div class="form-group">
+                <label for="editRole">Role</label>
+                <select id="editRole" formControlName="role" class="form-select">
+                  <option value="">Select role</option>
+                  <option value="Admin">Admin</option>
+                  <option value="Technicien">Technicien</option>
+                </select>
+              </div>
+              
+              <div class="form-group">
+                <label for="editPassword">New Password (optional)</label>
+                <input 
+                  type="password" 
+                  id="editPassword" 
+                  formControlName="password" 
+                  class="form-input" 
+                  placeholder="Enter new password"
+                />
+              </div>
+            </div>
+            
+            <div class="form-actions">
+              <button type="button" class="btn btn-outline" (click)="closeEditProfileModal()">
+                Cancel
+              </button>
+              <button type="submit" class="btn btn-primary">
+                Update Profile
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div> 

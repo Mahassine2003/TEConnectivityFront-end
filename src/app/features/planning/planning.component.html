@@ -1,0 +1,1113 @@
+<div class="planning-container">
+  <!-- Navigation unifiée -->
+  <app-unified-navbar
+    [userName]="currentUser?.firstName || 'User'"
+    [userRole]="currentUser?.role || ''"
+    [showAccountButton]="true"
+    (accountClick)="showAccountInfo()"
+    (logout)="logout()">
+  </app-unified-navbar>
+
+  <!-- Page container centered -->
+  <div class="planning-page">
+    <!-- Main Content Container -->
+    <div class="main-content-container">
+      <!-- Header Section -->
+  <div class="planning-header">
+            <div class="header-content">
+          <h1 class="page-title">Planning Management</h1>
+          <div class="header-buttons">
+            <button class="btn btn-primary" (click)="openCreateWeeklyPlanningModal()">
+              <i class="pi pi-plus"></i>
+              Create Monthly Planning
+            </button>
+            <button class="btn btn-info" (click)="openExportPlanningModal()" [disabled]="loading">
+              <i class="pi pi-download"></i>
+              Export Planning
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="planning-card">
+      <div class="planning-toolbar">
+        <div class="toolbar-top">
+          <div class="navigation-section">
+            <div class="month-label" *ngIf="selectedPlant">{{ monthLabel }}</div>
+            <div class="navigation-buttons">
+              <button class="btn btn-secondary" (click)="changeMonth(-1)" [disabled]="!selectedPlant">
+                <i class="pi pi-chevron-left"></i>
+                Previous Month
+              </button>
+
+              <button class="btn btn-success" (click)="goToCurrentMonth()" [disabled]="!selectedPlant">
+                Current Month
+          </button>
+          
+              <button class="btn btn-secondary" (click)="changeMonth(1)" [disabled]="!selectedPlant">
+                Next Month
+                <i class="pi pi-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+
+          <div class="controls-section">
+            <select 
+              [(ngModel)]="selectedPlantId" 
+              (change)="onPlantChange($event)"
+              class="planning-dd">
+              <option value="">Select Plant</option>
+              <option *ngFor="let plant of plants" [value]="plant.id">
+                {{ plant.location }} ({{ plant.code }})
+              </option>
+            </select>
+
+            <select 
+              [(ngModel)]="selectedWeekStart" 
+              (change)="onWeekStartChange($event)"
+              class="planning-dd">
+              <option value="auto">Auto (Based on Plant)</option>
+              <option value="Sunday">Sunday</option>
+              <option value="Monday">Monday</option>
+              <option value="Tuesday">Tuesday</option>
+              <option value="Wednesday">Wednesday</option>
+              <option value="Thursday">Thursday</option>
+              <option value="Friday">Friday</option>
+              <option value="Saturday">Saturday</option>
+            </select>
+
+            <button class="btn btn-warning" (click)="openUpdateWeekModal()" [disabled]="!selectedPlant || plannings.length === 0 || loading">
+              <i class="pi pi-pencil"></i>
+              Update Week
+            </button>
+      </div>
+    </div>
+  </div>
+
+      <!-- Auto-refresh Status Indicator (discrete) -->
+      <div class="auto-refresh-indicator" *ngIf="isDataRefreshing()">
+        <div class="status-indicator">
+          <i class="pi pi-refresh pi-spin"></i>
+          <span>Updating...</span>
+        </div>
+      </div>
+
+      <!-- Plant and Month Info -->
+      <div *ngIf="currentPlantPlannings" class="plant-info">
+        <div class="info-card">
+          <h3>{{ currentPlantPlannings.Plant }}</h3>
+          <p><strong>Month:</strong> {{ monthLabel }}</p>
+          <p><strong>Total Assignments:</strong> {{ currentPlantPlannings.Count }}</p>
+        </div>
+      </div>
+
+      <!-- Alert messages -->
+      <div *ngIf="error" class="alert alert-error">
+        <span class="alert-icon">!</span>
+        {{ error }}
+      </div>
+
+      <div *ngIf="success" class="alert alert-success">
+        <span class="alert-icon">✓</span>
+        {{ success }}
+      </div>
+
+      <!-- Loading -->
+      <div *ngIf="loading" class="loading">
+        <div class="spinner"></div>
+        <p>Loading...</p>
+      </div>
+
+
+
+      <!-- Plant Selection Message -->
+      <div class="no-plant-selected" *ngIf="!selectedPlant">
+        <div class="plant-selection-card">
+          <div class="plant-icon">
+            <i class="pi pi-building"></i>
+          </div>
+          <h3>Select a Plant</h3>
+          <p>Please select a plant from the dropdown above to view its planning.</p>
+        </div>
+      </div>
+
+      <!-- Plant Planning Overview -->
+      <div class="planning-overview-container" *ngIf="!loading && selectedPlant">
+        <div class="overview-header">
+          <div class="overview-title">
+            <h2>{{ selectedPlant.location }} - Planning Overview</h2>
+          </div>
+          <div class="overview-info">
+            <p>{{ plannings.length }} day(s) of planning data available</p>
+          </div>
+    </div>
+
+
+
+
+        <!-- Monthly Calendar Table -->
+        <div class="monthly-calendar" *ngIf="plannings.length > 0">
+          <div class="calendar-header">
+            <div class="calendar-weekdays">
+              <div class="weekday" *ngFor="let dayName of getWeekdayNames()">{{ dayName }}</div>
+            </div>
+          </div>
+          
+          <div class="calendar-grid">
+            <div *ngFor="let day of getCalendarDays(); trackBy: trackByDate" 
+                 class="calendar-day" 
+                 [class.other-month]="day.getMonth() !== currentMonthStart.getMonth() || day.getFullYear() !== currentMonthStart.getFullYear()"
+                 [class.today]="day.getDate() === today.getDate() && day.getMonth() === today.getMonth() && day.getFullYear() === today.getFullYear()"
+                 (click)="getPlanningForDate(day) && openEditDayModal(getPlanningForDate(day)!)">
+              <div class="day-header">
+                <span class="day-number">{{ day.getDate() }}</span>
+                <button *ngIf="getPlanningForDate(day)" 
+                        class="btn btn-sm btn-outline-primary edit-btn"
+                        (click)="openEditDayModal(getPlanningForDate(day)!); $event.stopPropagation()"
+                        title="Edit day planning">
+                  <i class="pi pi-pencil"></i>
+                </button>
+              </div>
+
+              <div class="day-content">
+                <!-- Admin Section for TAC2/TM1 -->
+                <div *ngIf="isTac2OrTm1()" class="shift-section admin-shift">
+                  <div class="shift-label">Admin</div>
+                  <div *ngIf="getPlanningForDate(day) as planning" class="assignments">
+                    <div *ngFor="let assignment of getShiftAssignments(planning, 'Admin').concat(getShiftAssignments(planning, 'Morning'))" 
+                         class="assignment">
+                      <span class="user-name">{{ assignment.fullName }}</span>
+                      <span class="user-role">{{ assignment.role }}</span>
+                      <span *ngIf="isUserInactive(assignment)" class="status inactive">Inactive</span>
+                    </div>
+                    <div *ngIf="getShiftAssignments(planning, 'Admin').concat(getShiftAssignments(planning, 'Morning')).length === 0" 
+                         class="no-assignment">-</div>
+                  </div>
+                  <div *ngIf="!getPlanningForDate(day)" class="no-assignment">-</div>
+                </div>
+
+                <!-- Regular Shifts -->
+                <div *ngIf="!isTac2OrTm1()" class="shifts-container">
+                  <!-- Admin -->
+                  <div class="shift-section admin-shift">
+                    <div class="shift-label">Admin</div>
+                    <div *ngIf="getPlanningForDate(day) as planning" class="assignments">
+                      <div *ngFor="let assignment of getShiftAssignments(planning, 'Admin')" class="assignment">
+                        <span class="user-name">{{ assignment.fullName }}</span>
+                        <span class="user-role">{{ assignment.role }}</span>
+                        <span *ngIf="isUserInactive(assignment)" class="status inactive">Inactive</span>
+                      </div>
+                      <div *ngIf="getShiftAssignments(planning, 'Admin').length === 0" class="no-assignment">-</div>
+                    </div>
+                    <div *ngIf="!getPlanningForDate(day)" class="no-assignment">-</div>
+                  </div>
+
+                  <!-- Morning -->
+                  <div class="shift-section morning-shift">
+                    <div class="shift-label">Morning</div>
+                    <div *ngIf="getPlanningForDate(day) as planning" class="assignments">
+                      <div *ngFor="let assignment of getShiftAssignments(planning, 'Morning')" class="assignment">
+                        <span class="user-name">{{ assignment.fullName }}</span>
+                        <span class="user-role">{{ assignment.role }}</span>
+                        <span *ngIf="isUserInactive(assignment)" class="status inactive">Inactive</span>
+                      </div>
+                      <div *ngIf="getShiftAssignments(planning, 'Morning').length === 0" class="no-assignment">-</div>
+                    </div>
+                    <div *ngIf="!getPlanningForDate(day)" class="no-assignment">-</div>
+                  </div>
+
+                  <!-- Afternoon -->
+                  <div class="shift-section afternoon-shift">
+                    <div class="shift-label">Afternoon</div>
+                    <div *ngIf="getPlanningForDate(day) as planning" class="assignments">
+                      <div *ngFor="let assignment of getShiftAssignments(planning, 'Afternoon')" class="assignment">
+                        <span class="user-name">{{ assignment.fullName }}</span>
+                        <span class="user-role">{{ assignment.role }}</span>
+                        <span *ngIf="isUserInactive(assignment)" class="status inactive">Inactive</span>
+                      </div>
+                      <div *ngIf="getShiftAssignments(planning, 'Afternoon').length === 0" class="no-assignment">-</div>
+                    </div>
+                    <div *ngIf="!getPlanningForDate(day)" class="no-assignment">-</div>
+                  </div>
+
+                  <!-- Night -->
+                  <div class="shift-section night-shift">
+                    <div class="shift-label">Night</div>
+                    <div *ngIf="getPlanningForDate(day) as planning" class="assignments">
+                      <div *ngFor="let assignment of getShiftAssignments(planning, 'Night')" class="assignment">
+                        <span class="user-name">{{ assignment.fullName }}</span>
+                        <span class="user-role">{{ assignment.role }}</span>
+                        <span *ngIf="isUserInactive(assignment)" class="status inactive">Inactive</span>
+                      </div>
+                      <div *ngIf="getShiftAssignments(planning, 'Night').length === 0" class="no-assignment">-</div>
+                    </div>
+                    <div *ngIf="!getPlanningForDate(day)" class="no-assignment">-</div>
+                  </div>
+                </div>
+              </div>
+              </div>
+            </div>
+
+        <!-- No Planning Template -->
+        <ng-template #noPlanningTemplate>
+          <div class="no-planning-message">
+            <div class="empty-state">
+              <i class="pi pi-calendar-times" style="font-size: 3rem; color: #E98300; margin-bottom: 1rem;"></i>
+              <h3>No Planning Data Available</h3>
+              <p>No planning assignments found in the database for this month. The calendar will show empty slots until you create new planning assignments.</p>
+              <button class="btn btn-primary" (click)="openCreateWeeklyPlanningModal()">
+                <i class="pi pi-calendar-plus"></i>
+                Create Monthly Planning
+              </button>
+              </div>
+              </div>
+        </ng-template>
+              </div>
+    </div>
+    </div> <!-- End main-content-container -->
+  </div>
+
+  <!-- Edit Day Planning Modal -->
+  <div class="modal-overlay" *ngIf="showEditDayModal" (click)="closeEditDayModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Edit Day Planning</h3>
+        <button class="modal-close" (click)="closeEditDayModal()">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+
+      <form [formGroup]="editDayForm" (ngSubmit)="updateDayPlanning()" class="modal-body">
+        <div class="form-group">
+          <label>Date:</label>
+          <input type="date" formControlName="date" readonly class="form-control">
+        </div>
+
+        <div class="form-group">
+          <label>Plant:</label>
+          <input type="text" [value]="selectedPlant?.location" readonly class="form-control">
+            </div>
+
+        <!-- Admin Assignment -->
+        <div class="shift-card admin-shift" *ngIf="hasAdminShiftForSelectedPlant()">
+          <div class="shift-header">
+            <i class="pi pi-users"></i>
+            <h4>Admin Assignment</h4>
+          </div>
+          <div class="shift-content">
+            <div class="form-group">
+              <label>Select Admins:</label>
+              <div class="user-selection-container">
+                <div class="available-users">
+                  <h6>Available Admins</h6>
+                  <div class="user-list">
+                    <div 
+                      *ngFor="let admin of getAvailableAdminsForEdit()" 
+                      class="user-item"
+                      (click)="addAdminToEditShift(admin.id)">
+                      <span class="user-name">{{ admin.firstName }} {{ admin.lastName }}</span>
+                      <span class="user-id">({{ admin.teId }})</span>
+                      <button type="button" class="add-btn">
+                        <i class="pi pi-plus"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="selected-users">
+                  <h6>Selected Admins</h6>
+                  <div class="user-list">
+                    <div 
+                      *ngFor="let adminId of getSelectedAdminIdsForEdit()" 
+                      class="user-item selected">
+                      <span class="user-name">{{ getAdminById(adminId)?.firstName }} {{ getAdminById(adminId)?.lastName }}</span>
+                      <span class="user-id">({{ getAdminById(adminId)?.teId }})</span>
+                      <button type="button" class="remove-btn" (click)="removeAdminFromEditShift(adminId)">
+                        <i class="pi pi-times"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Comment:</label>
+              <textarea 
+                formControlName="adminComment" 
+                class="form-control planning-textarea" 
+                placeholder="Optional comment"
+                rows="2">
+              </textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Morning Assignment -->
+        <div class="shift-card morning-shift" *ngIf="!isTac2OrTm1()">
+          <div class="shift-header">
+            <i class="pi pi-sun"></i>
+            <h4>Morning Shift</h4>
+          </div>
+          <div class="shift-content">
+            <div class="form-group">
+              <label>Select Technicians:</label>
+              <div class="user-selection-container">
+                <div class="available-users">
+                  <h6>Available Technicians</h6>
+                  <div class="user-list">
+                    <div 
+                      *ngFor="let tech of getAvailableTechniciansForEdit()" 
+                      class="user-item"
+                      (click)="addTechnicianToEditShift('morning', tech.id)">
+                      <span class="user-name">{{ tech.firstName }} {{ tech.lastName }}</span>
+                      <span class="user-id">({{ tech.teId }})</span>
+                      <button type="button" class="add-btn">
+                        <i class="pi pi-plus"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="selected-users">
+                  <h6>Selected Technicians</h6>
+                  <div class="user-list">
+                    <div 
+                      *ngFor="let techId of getSelectedTechnicianIdsForEdit('morning')" 
+                      class="user-item selected">
+                      <span class="user-name">{{ getTechnicianById(techId)?.firstName }} {{ getTechnicianById(techId)?.lastName }}</span>
+                      <span class="user-id">({{ getTechnicianById(techId)?.teId }})</span>
+                      <button type="button" class="remove-btn" (click)="removeTechnicianFromEditShift('morning', techId)">
+                        <i class="pi pi-times"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Comment:</label>
+              <textarea 
+                formControlName="morningComment" 
+                class="form-control planning-textarea" 
+                placeholder="Optional comment"
+                rows="2">
+              </textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Afternoon Assignment -->
+        <div class="shift-card afternoon-shift" *ngIf="!isTac2OrTm1()">
+          <div class="shift-header">
+            <i class="pi pi-clock"></i>
+            <h4>Afternoon Shift</h4>
+          </div>
+          <div class="shift-content">
+            <div class="form-group">
+              <label>Select Technicians:</label>
+              <div class="user-selection-container">
+                <div class="available-users">
+                  <h6>Available Technicians</h6>
+                  <div class="user-list">
+                    <div 
+                      *ngFor="let tech of getAvailableTechniciansForEdit()" 
+                      class="user-item"
+                      (click)="addTechnicianToEditShift('afternoon', tech.id)">
+                      <span class="user-name">{{ tech.firstName }} {{ tech.lastName }}</span>
+                      <span class="user-id">({{ tech.teId }})</span>
+                      <button type="button" class="add-btn">
+                        <i class="pi pi-plus"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="selected-users">
+                  <h6>Selected Technicians</h6>
+                  <div class="user-list">
+                    <div 
+                      *ngFor="let techId of getSelectedTechnicianIdsForEdit('afternoon')" 
+                      class="user-item selected">
+                      <span class="user-name">{{ getTechnicianById(techId)?.firstName }} {{ getTechnicianById(techId)?.lastName }}</span>
+                      <span class="user-id">({{ getTechnicianById(techId)?.teId }})</span>
+                      <button type="button" class="remove-btn" (click)="removeTechnicianFromEditShift('afternoon', techId)">
+                        <i class="pi pi-times"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Comment:</label>
+              <textarea 
+                formControlName="afternoonComment" 
+                class="form-control planning-textarea" 
+                placeholder="Optional comment"
+                rows="2">
+              </textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Night Assignment -->
+        <div class="shift-card night-shift" *ngIf="!isTac2OrTm1()">
+          <div class="shift-header">
+            <i class="pi pi-moon"></i>
+            <h4>Night Shift</h4>
+          </div>
+          <div class="shift-content">
+            <div class="form-group">
+              <label>Select Technicians:</label>
+              <div class="user-selection-container">
+                <div class="available-users">
+                  <h6>Available Technicians</h6>
+                  <div class="user-list">
+                    <div 
+                      *ngFor="let tech of getAvailableTechniciansForEdit()" 
+                      class="user-item"
+                      (click)="addTechnicianToEditShift('night', tech.id)">
+                      <span class="user-name">{{ tech.firstName }} {{ tech.lastName }}</span>
+                      <span class="user-id">({{ tech.teId }})</span>
+                      <button type="button" class="add-btn">
+                        <i class="pi pi-plus"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="selected-users">
+                  <h6>Selected Technicians</h6>
+                  <div class="user-list">
+                    <div 
+                      *ngFor="let techId of getSelectedTechnicianIdsForEdit('night')" 
+                      class="user-item selected">
+                      <span class="user-name">{{ getTechnicianById(techId)?.firstName }} {{ getTechnicianById(techId)?.lastName }}</span>
+                      <span class="user-id">({{ getTechnicianById(techId)?.teId }})</span>
+                      <button type="button" class="remove-btn" (click)="removeTechnicianFromEditShift('night', techId)">
+                        <i class="pi pi-times"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Comment:</label>
+              <textarea 
+                formControlName="nightComment" 
+                class="form-control planning-textarea" 
+                placeholder="Optional comment"
+                rows="2">
+              </textarea>
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeEditDayModal()">
+          Cancel
+        </button>
+        <button type="button" class="btn btn-primary" (click)="updateDayPlanning()" [disabled]="editDayForm.invalid || loading">
+          <i class="pi pi-save"></i>
+          Update Planning
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Update Week Planning Modal -->
+<div class="modal-overlay" *ngIf="showUpdateWeekModal" (click)="closeUpdateWeekModal()">
+  <div class="modal-content large-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Update Week Planning</h3>
+      <button class="modal-close" (click)="closeUpdateWeekModal()">
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div class="week-update-info">
+        <p><strong>Plant:</strong> {{ selectedPlant?.location }}</p>
+        <p><strong>Month:</strong> {{ monthLabel }}</p>
+        <p class="info-text">Update assignments for all days of the week. Changes will be applied to all days simultaneously.</p>
+    </div>
+    
+      <form [formGroup]="updateWeekForm" class="week-update-form">
+        <!-- Admin Assignment for the week -->
+        <div class="assignment-form-section" *ngIf="hasAdminShiftForSelectedPlant()">
+          <h4>Admin Assignment (All Days)</h4>
+          <div class="form-row">
+      <div class="form-group">
+              <label>Admin User:</label>
+              <select formControlName="adminUserId" class="form-control">
+                <option value="">Select Admin</option>
+                <option *ngFor="let admin of admins" [value]="admin.id">
+                  {{ admin.firstName }} {{ admin.lastName }} ({{ admin.teId }})
+          </option>
+        </select>
+      </div>
+      <div class="form-group">
+              <label>Comment:</label>
+              <input type="text" formControlName="adminComment" class="form-control" placeholder="Optional comment">
+            </div>
+      </div>
+    </div>
+
+        <!-- Morning Assignment for the week -->
+        <div class="assignment-form-section">
+          <h4>Morning Shift (All Days)</h4>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Technician:</label>
+              <select formControlName="morningUserId" class="form-control">
+                <option value="">Select Technician</option>
+                <option *ngFor="let tech of technicians" [value]="tech.id">
+                  {{ tech.firstName }} {{ tech.lastName }} ({{ tech.teId }})
+                </option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Comment:</label>
+              <input type="text" formControlName="morningComment" class="form-control" placeholder="Optional comment">
+            </div>
+          </div>
+        </div>
+        
+        <!-- Afternoon Assignment for the week -->
+        <div class="assignment-form-section">
+          <h4>Afternoon Shift (All Days)</h4>
+          <div class="form-row">
+        <div class="form-group">
+              <label>Technician:</label>
+              <select formControlName="afternoonUserId" class="form-control">
+                <option value="">Select Technician</option>
+                <option *ngFor="let tech of technicians" [value]="tech.id">
+                  {{ tech.firstName }} {{ tech.lastName }} ({{ tech.teId }})
+            </option>
+          </select>
+        </div>
+        <div class="form-group">
+              <label>Comment:</label>
+              <input type="text" formControlName="afternoonComment" class="form-control" placeholder="Optional comment">
+        </div>
+      </div>
+    </div>
+
+        <!-- Night Assignment for the week -->
+        <div class="assignment-form-section">
+          <h4>Night Shift (All Days)</h4>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Technician:</label>
+              <select formControlName="nightUserId" class="form-control">
+                <option value="">Select Technician</option>
+                <option *ngFor="let tech of technicians" [value]="tech.id">
+                  {{ tech.firstName }} {{ tech.lastName }} ({{ tech.teId }})
+                </option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Comment:</label>
+              <input type="text" formControlName="nightComment" class="form-control" placeholder="Optional comment">
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" (click)="closeUpdateWeekModal()">
+        Cancel
+      </button>
+      <button type="button" class="btn btn-warning" (click)="updateWeekPlanning()" [disabled]="updateWeekForm.invalid || loading">
+        <i class="pi pi-save"></i>
+        Update Week Planning
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Create Weekly Planning Modal -->
+<div class="modal-overlay" *ngIf="showCreateWeeklyPlanningModal" (click)="closeCreateWeeklyPlanningModal()">
+  <div class="modal-content large-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Create Weekly Planning</h3>
+      <button class="modal-close" (click)="closeCreateWeeklyPlanningModal()">
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
+    
+                    <div class="modal-body">
+                  <form [formGroup]="createWeeklyPlanningForm" class="create-weekly-form">
+                    <!-- Plant and Date Selection -->
+                    <div class="form-section">
+                      <h4>Select Plant and Week</h4>
+                      
+                      <div class="form-row">
+                        <div class="form-group">
+                          <label>Plant:</label>
+                          <select formControlName="plantId" class="form-control" (change)="onPlantSelectionChange()">
+                            <option value="">Select Plant</option>
+                            <option *ngFor="let plant of plants" [value]="plant.id">
+                              {{ plant.location }} ({{ plant.code }})
+                            </option>
+                          </select>
+    </div>
+
+                        <div class="form-group">
+                          <label>Month:</label>
+                          <select formControlName="month" class="form-control" (change)="onMonthSelectionChange()">
+                            <option value="">Select Month</option>
+                            <option value="1">January</option>
+                            <option value="2">February</option>
+                            <option value="3">March</option>
+                            <option value="4">April</option>
+                            <option value="5">May</option>
+                            <option value="6">June</option>
+                            <option value="7">July</option>
+                            <option value="8">August</option>
+                            <option value="9">September</option>
+                            <option value="10">October</option>
+                            <option value="11">November</option>
+                            <option value="12">December</option>
+                          </select>
+                        </div>
+                        <div class="form-group">
+                          <label>Year:</label>
+                          <select formControlName="year" class="form-control" (change)="onYearSelectionChange()">
+                            <option value="">Select Year</option>
+                            <option *ngFor="let year of getAvailableYears()" [value]="year">{{ year }}</option>
+                          </select>
+                        </div>
+                        <div class="form-group">
+                          <label>Week Start Day:</label>
+                          <select formControlName="weekStart" class="form-control">
+                            <option value="auto">Auto (Based on Plant)</option>
+                            <option value="Sunday">Sunday</option>
+                            <option value="Monday">Monday</option>
+                            <option value="Tuesday">Tuesday</option>
+                            <option value="Wednesday">Wednesday</option>
+                            <option value="Thursday">Thursday</option>
+                            <option value="Friday">Friday</option>
+                            <option value="Saturday">Saturday</option>
+                          </select>
+                          <small class="form-text text-muted">
+                            Choose the day that starts each week. TFZ plants typically start on Saturday, others on Monday.
+                          </small>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Shift Assignments -->
+                    <div class="form-section" *ngIf="availableShifts.length > 0">
+                      <h4>Configure Shift Assignments</h4>
+                      <p class="step-info">Configure assignments for each shift. These will be applied to all working days of the selected month, starting from the selected week start day.</p>
+                      <div class="rotation-info" *ngIf="!isTac2OrTm1()">
+                        <i class="pi pi-info-circle"></i>
+                        <span><strong>Weekly rotation:</strong> Technicians keep the same shift for the entire week, then change the following week (Morning → Afternoon → Night → Morning...).</span>
+                      </div>
+
+                      <!-- Available Shifts Info -->
+                      <div class="shifts-info" *ngIf="availableShifts.length > 0">
+                        <h5>Available Shifts for Selected Plant:</h5>
+                        <div class="shifts-list">
+                          <span *ngFor="let shift of availableShifts" class="shift-badge">
+                            {{ shift.name }}
+                          </span>
+                        </div>
+          </div>
+
+                      <!-- Admin Assignment -->
+                      <div class="shift-card admin-shift" *ngIf="hasShiftForSelectedPlant('Admin') && !isTac2OrTm1()">
+                        <div class="shift-header">
+                          <i class="pi pi-users"></i>
+                          <h5>Admin Assignment</h5>
+                        </div>
+                        <div class="shift-content">
+                          <div class="form-group">
+                            <label>Select Admins:</label>
+                            <div class="user-selection-container">
+                              <div class="available-users">
+                                <h6>Available Admins</h6>
+                                <div class="user-list">
+                                  <div 
+                                    *ngFor="let admin of getAvailableAdmins()" 
+                                    class="user-item"
+                                    (click)="addAdminToShift(admin.id)">
+                                    <span class="user-name">{{ admin.firstName }} {{ admin.lastName }}</span>
+                                    <span class="user-id">({{ admin.teId }})</span>
+                                    <button type="button" class="add-btn">
+                                      <i class="pi pi-plus"></i>
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                              <div class="selected-users">
+                                <h6>Selected Admins</h6>
+                                <div class="user-list">
+                                  <div 
+                                    *ngFor="let adminId of getSelectedAdminIds()" 
+                                    class="user-item selected">
+                                    <span class="user-name">{{ getAdminById(adminId)?.firstName }} {{ getAdminById(adminId)?.lastName }}</span>
+                                    <span class="user-id">({{ getAdminById(adminId)?.teId }})</span>
+                                    <button type="button" class="remove-btn" (click)="removeAdminFromShift(adminId)">
+                                      <i class="pi pi-times"></i>
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="form-group">
+                            <label>Comment:</label>
+                            <textarea 
+                              formControlName="adminComment" 
+                              class="form-control planning-textarea" 
+                              placeholder="Optional comment"
+                              rows="2">
+                            </textarea>
+                          </div>
+                        </div>
+                      </div>
+            
+                      <!-- Morning Assignment -->
+                      <div class="shift-card morning-shift" *ngIf="hasShiftForSelectedPlant('Morning') && !isTac2OrTm1()">
+                        <div class="shift-header">
+                          <i class="pi pi-sun"></i>
+                          <h5>Morning Shift</h5>
+                        </div>
+                        <div class="shift-content">
+                          <div class="form-group">
+                            <label>Select Technicians:</label>
+                            <div class="user-selection-container">
+                              <div class="available-users">
+                                <h6>Available Technicians</h6>
+                                <div class="user-list">
+                                  <div 
+                                    *ngFor="let tech of getAvailableTechnicians()" 
+                                    class="user-item"
+                                    (click)="addTechnicianToShift('morning', tech.id)">
+                                    <span class="user-name">{{ tech.firstName }} {{ tech.lastName }}</span>
+                                    <span class="user-id">({{ tech.teId }})</span>
+                                    <button type="button" class="add-btn">
+                                      <i class="pi pi-plus"></i>
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                              <div class="selected-users">
+                                <h6>Selected Technicians</h6>
+                                <div class="user-list">
+                                  <div 
+                                    *ngFor="let techId of getSelectedTechnicianIds('morning')" 
+                                    class="user-item selected">
+                                    <span class="user-name">{{ getTechnicianById(techId)?.firstName }} {{ getTechnicianById(techId)?.lastName }}</span>
+                                    <span class="user-id">({{ getTechnicianById(techId)?.teId }})</span>
+                                    <button type="button" class="remove-btn" (click)="removeTechnicianFromShift('morning', techId)">
+                                      <i class="pi pi-times"></i>
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="form-group">
+                            <label>Comment:</label>
+                            <textarea 
+                              formControlName="morningComment" 
+                              class="form-control planning-textarea" 
+                              placeholder="Optional comment"
+                              rows="2">
+                            </textarea>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Morning Assignment for TAC2/TM1 (displayed as Admin) -->
+                      <div class="shift-card admin-shift" *ngIf="hasShiftForSelectedPlant('Morning') && isTac2OrTm1()">
+                        <div class="shift-header">
+                          <i class="pi pi-users"></i>
+                          <h5>Admin Assignment</h5>
+                        </div>
+                        <div class="shift-content">
+                          <div class="form-group">
+                            <label>Select Admins:</label>
+                            <div class="user-selection-container">
+                              <div class="available-users">
+                                <h6>Available Admins</h6>
+                                <div class="user-list">
+                                  <div 
+                                    *ngFor="let admin of getAvailableAdmins()" 
+                                    class="user-item"
+                                    (click)="addAdminToShift(admin.id)">
+                                    <span class="user-name">{{ admin.firstName }} {{ admin.lastName }}</span>
+                                    <span class="user-id">({{ admin.teId }})</span>
+                                    <button type="button" class="add-btn">
+                                      <i class="pi pi-plus"></i>
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                              <div class="selected-users">
+                                <h6>Selected Admins</h6>
+                                <div class="user-list">
+                                  <div 
+                                    *ngFor="let adminId of getSelectedAdminIds()" 
+                                    class="user-item selected">
+                                    <span class="user-name">{{ getAdminById(adminId)?.firstName }} {{ getAdminById(adminId)?.lastName }}</span>
+                                    <span class="user-id">({{ getAdminById(adminId)?.teId }})</span>
+                                    <button type="button" class="remove-btn" (click)="removeAdminFromShift(adminId)">
+                                      <i class="pi pi-times"></i>
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="form-group">
+                            <label>Comment:</label>
+                            <textarea 
+                              formControlName="morningComment" 
+                              class="form-control planning-textarea" 
+                              placeholder="Optional comment"
+                              rows="2">
+                            </textarea>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Afternoon Assignment -->
+                      <div class="shift-card afternoon-shift" *ngIf="hasShiftForSelectedPlant('Afternoon') && !isTac2OrTm1()">
+                        <div class="shift-header">
+                          <i class="pi pi-clock"></i>
+                          <h5>Afternoon Shift</h5>
+                        </div>
+                        <div class="shift-content">
+                          <div class="form-group">
+                            <label>Select Technicians:</label>
+                            <div class="user-selection-container">
+                              <div class="available-users">
+                                <h6>Available Technicians</h6>
+                                <div class="user-list">
+                                  <div 
+                                    *ngFor="let tech of getAvailableTechnicians()" 
+                                    class="user-item"
+                                    (click)="addTechnicianToShift('afternoon', tech.id)">
+                                    <span class="user-name">{{ tech.firstName }} {{ tech.lastName }}</span>
+                                    <span class="user-id">({{ tech.teId }})</span>
+                                    <button type="button" class="add-btn">
+                                      <i class="pi pi-plus"></i>
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                              <div class="selected-users">
+                                <h6>Selected Technicians</h6>
+                                <div class="user-list">
+                                  <div 
+                                    *ngFor="let techId of getSelectedTechnicianIds('afternoon')" 
+                                    class="user-item selected">
+                                    <span class="user-name">{{ getTechnicianById(techId)?.firstName }} {{ getTechnicianById(techId)?.lastName }}</span>
+                                    <span class="user-id">({{ getTechnicianById(techId)?.teId }})</span>
+                                    <button type="button" class="remove-btn" (click)="removeTechnicianFromShift('afternoon', techId)">
+                                      <i class="pi pi-times"></i>
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="form-group">
+                            <label>Comment:</label>
+                            <textarea 
+                              formControlName="afternoonComment" 
+                              class="form-control planning-textarea" 
+                              placeholder="Optional comment"
+                              rows="2">
+                            </textarea>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Night Assignment -->
+                      <div class="shift-card night-shift" *ngIf="hasShiftForSelectedPlant('Night') && !isTac2OrTm1()">
+                        <div class="shift-header">
+                          <i class="pi pi-moon"></i>
+                          <h5>Night Shift</h5>
+                        </div>
+                        <div class="shift-content">
+                          <div class="form-group">
+                            <label>Select Technicians:</label>
+                            <div class="user-selection-container">
+                              <div class="available-users">
+                                <h6>Available Technicians</h6>
+                                <div class="user-list">
+                                  <div 
+                                    *ngFor="let tech of getAvailableTechnicians()" 
+                                    class="user-item"
+                                    (click)="addTechnicianToShift('night', tech.id)">
+                                    <span class="user-name">{{ tech.firstName }} {{ tech.lastName }}</span>
+                                    <span class="user-id">({{ tech.teId }})</span>
+                                    <button type="button" class="add-btn">
+                                      <i class="pi pi-plus"></i>
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                              <div class="selected-users">
+                                <h6>Selected Technicians</h6>
+                                <div class="user-list">
+                                  <div 
+                                    *ngFor="let techId of getSelectedTechnicianIds('night')" 
+                                    class="user-item selected">
+                                    <span class="user-name">{{ getTechnicianById(techId)?.firstName }} {{ getTechnicianById(techId)?.lastName }}</span>
+                                    <span class="user-id">({{ getTechnicianById(techId)?.teId }})</span>
+                                    <button type="button" class="remove-btn" (click)="removeTechnicianFromShift('night', techId)">
+                                      <i class="pi pi-times"></i>
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="form-group">
+                            <label>Comment:</label>
+                            <textarea 
+                              formControlName="nightComment" 
+                              class="form-control planning-textarea" 
+                              placeholder="Optional comment"
+                              rows="2">
+                            </textarea>
+                          </div>
+                        </div>
+                      </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-primary" (click)="createWeeklyPlanning()" [disabled]="!isFormValid() || loading">
+              <i class="pi pi-save"></i>
+              Create Weekly Planning
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Export Planning Modal -->
+<div class="modal-overlay" *ngIf="showExportPlanningModal" (click)="closeExportPlanningModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Export Planning</h3>
+      <button class="modal-close" (click)="closeExportPlanningModal()">
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
+    
+    <div class="modal-body">
+      <form [formGroup]="exportPlanningForm" class="export-planning-form">
+        <!-- Plant Selection -->
+        <div class="form-section">
+          <h4>Select Plant and Week</h4>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Plant:</label>
+              <select formControlName="plantId" class="form-control" required>
+                <option value="">Select Plant</option>
+                <option *ngFor="let plant of plants" [value]="plant.id">
+                  {{ plant.location }} ({{ plant.code }})
+                </option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Month and Year Selection -->
+        <div class="form-section">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Month:</label>
+              <select formControlName="month" class="form-control" required (change)="onMonthYearChange()">
+                <option value="">Select Month</option>
+                <option *ngFor="let month of getAvailableMonths()" [value]="month.value">
+                  {{ month.label }}
+                </option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Year:</label>
+              <select formControlName="year" class="form-control" required (change)="onMonthYearChange()">
+                <option value="">Select Year</option>
+                <option *ngFor="let year of getAvailableYears()" [value]="year">
+                  {{ year }}
+                </option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Week Selection -->
+        <div class="form-section">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Week:</label>
+              <select formControlName="weekNumber" class="form-control" required>
+                <option value="">Select Week</option>
+                <option *ngFor="let week of getAvailableWeeks()" [value]="week.value">
+                  {{ week.label }}
+                </option>
+              </select>
+              <small class="form-text text-muted">Select the week you want to export (Monday to Sunday)</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeExportPlanningModal()">
+            Cancel
+          </button>
+          <button type="button" class="btn btn-info" (click)="exportPlanning()" [disabled]="!isExportFormValid() || loading">
+            <i class="pi pi-download"></i>
+            Export Planning
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Account Information Modal -->
+<div class="te-modal-custom">
+  <div class="modal-overlay" *ngIf="showAccountModal" (click)="closeAccountInfo()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Account Information</h2>
+        <button class="close-btn" (click)="closeAccountInfo()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-item">
+          <label>Full Name</label>
+          <span>{{ currentUser?.firstName }} {{ currentUser?.lastName || 'Not defined' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Email</label>
+          <span>{{ currentUser?.email || 'Not defined' }}</span>
+        </div>
+        <div class="info-item">
+          <label>TE ID</label>
+          <span>{{ currentUser?.teId || 'Not defined' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Role</label>
+          <span class="role-badge">{{ currentUser?.role || 'Not defined' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Account Status</label>
+          <span class="status-badge" [class]="'status-' + (currentUser?.accountStatus || 'inactive')">
+            {{ currentUser?.accountStatus || 'Inactive' }}
+          </span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

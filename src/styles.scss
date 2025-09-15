@@ -1,0 +1,677 @@
+/* You can add global styles to this file, and also import other style files */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: #f8fafc;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Styles pour la page welcome */
+.welcome-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+  padding: 2rem;
+}
+
+/* Animation d'entrée pour la page welcome */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.welcome-card {
+  animation: fadeInUp 0.8s ease-out;
+}
+
+/* Responsive global */
+@media (max-width: 768px) {
+  .welcome-container {
+    padding: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .welcome-container {
+    padding: 0.5rem;
+  }
+}
+
+/* PrimeNG CSS - Using CDN for PrimeNG v20 (local imports not available) */
+@import url('https://cdn.jsdelivr.net/npm/primeng@20.0.1/resources/themes/lara-light-blue/theme.css');
+@import url('https://cdn.jsdelivr.net/npm/primeng@20.0.1/resources/primeng.css');
+
+/* PrimeIcons */
+@import "primeicons/primeicons.css";
+
+/* ===== TOKENS CSS UNIFIÉS ===== */
+:root {
+  --te-orange: #F58220;
+  --te-white: #fff;
+  --te-text: #1F2937;
+  --te-radius-pill: 9999px;
+}
+
+/* ===== IMPORT DES COMPOSANTS UI UNIFIÉS ===== */
+@import "./styles/te-ui.scss";
+
+/* ===== SUPPRESSION FORCÉE DE TOUS LES CONTOURS BLANCS ===== */
+.te-modal-custom,
+.te-modal-custom *,
+.te-badge,
+.te-badge *,
+[class*="te-badge"],
+[class*="te-badge"] * {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  -webkit-box-shadow: none !important;
+  -moz-box-shadow: none !important;
+}
+
+/* Suppression spécifique des contours de la modal */
+.modal-content,
+.modal-header,
+.modal-body,
+.close-btn {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  -webkit-box-shadow: none !important;
+  -moz-box-shadow: none !important;
+}
+
+/* Palette orange globale (tokens PrimeNG) */
+:root{
+  --primary-50:#FFF7ED;
+  --primary-100:#FFEDD5;
+  --primary-200:#FED7AA;
+  --primary-300:#FDBA74;
+  --primary-400:#FB923C;
+  --primary-500:#F97316; /* Couleur principale */
+  --primary-600:#EA580C;
+  --primary-700:#C2410C;
+  --primary-800:#9A3412;
+  --primary-900:#7C2D12;
+
+  /* Compat sémantique (selon version de PrimeNG) */
+  --primary-color: var(--primary-500);
+  --primary-contrast-color: #ffffff;
+}
+
+/* Fallback si le thème ne capte pas tous les tokens */
+.p-button.p-button-primary{
+  background: var(--primary-500);
+  border-color: var(--primary-500);
+}
+
+.p-button.p-button-primary:hover{
+  background: var(--primary-600);
+  border-color: var(--primary-600);
+}
+
+/* Focus visible harmonisé */
+:focus-visible {
+  outline: 2px solid var(--primary-700);
+  outline-offset: 2px;
+}
+
+/* ===== BACKDROP/OVERLAY GLOBAL POUR LES MODALES ===== */
+.p-dialog-mask.p-component-overlay {
+  background: rgba(0, 0, 0, 0.45) !important;
+  backdrop-filter: blur(2px) !important;
+  -webkit-backdrop-filter: blur(2px) !important;
+}
+
+/* Global styles */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #f5f5f5;
+}
+
+/* Styles globaux pour les boutons de confirmation PrimeNG - Approche ultra-agressive */
+.p-confirmdialog,
+.p-confirmdialog *,
+[class*="p-confirmdialog"] {
+  .p-dialog-footer,
+  [class*="p-dialog-footer"] {
+    display: flex !important;
+    gap: 10px !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    padding: 20px 25px !important;
+  }
+  
+  button,
+  .p-button,
+  [class*="p-button"] {
+    padding: 8px 16px !important;
+    border-radius: 6px !important;
+    font-weight: 600 !important;
+    font-size: 14px !important;
+    border: none !important;
+    cursor: pointer !important;
+    transition: all 0.3s ease !important;
+    min-width: 80px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-transform: none !important;
+    letter-spacing: 0.5px !important;
+    position: relative !important;
+    overflow: hidden !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !important;
+  }
+}
+
+/* Cibler tous les boutons dans le dialogue de confirmation */
+.p-confirmdialog button,
+.p-confirmdialog .p-button,
+.p-confirmdialog [class*="p-button"] {
+  padding: 8px 16px !important;
+  border-radius: 6px !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  border: none !important;
+  cursor: pointer !important;
+  transition: all 0.3s ease !important;
+  min-width: 80px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-transform: none !important;
+  letter-spacing: 0.5px !important;
+  position: relative !important;
+  overflow: hidden !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !important;
+}
+
+/* Premier bouton (Yes) - Rouge */
+.p-confirmdialog button:first-child,
+.p-confirmdialog button:first-of-type,
+.p-confirmdialog .p-button:first-child,
+.p-confirmdialog .p-button:first-of-type,
+.p-confirmdialog [class*="p-button"]:first-child,
+.p-confirmdialog [class*="p-button"]:first-of-type,
+.p-confirmdialog button[data-pc-section="acceptbutton"],
+.p-confirmdialog .p-button[data-pc-section="acceptbutton"],
+.p-confirmdialog button.p-button-primary,
+.p-confirmdialog .p-button.p-button-primary {
+  background: #e53935 !important;
+  color: white !important;
+  border: 2px solid #e53935 !important;
+}
+
+.p-confirmdialog button:first-child:hover,
+.p-confirmdialog button:first-of-type:hover,
+.p-confirmdialog .p-button:first-child:hover,
+.p-confirmdialog .p-button:first-of-type:hover,
+.p-confirmdialog [class*="p-button"]:first-child:hover,
+.p-confirmdialog [class*="p-button"]:first-of-type:hover,
+.p-confirmdialog button[data-pc-section="acceptbutton"]:hover,
+.p-confirmdialog .p-button[data-pc-section="acceptbutton"]:hover,
+.p-confirmdialog button.p-button-primary:hover,
+.p-confirmdialog .p-button.p-button-primary:hover {
+  background: #c62828 !important;
+  border-color: #c62828 !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 4px 12px rgba(198, 40, 40, 0.3) !important;
+}
+
+/* Deuxième bouton (No) - Gris foncé */
+.p-confirmdialog button:last-child,
+.p-confirmdialog button:last-of-type,
+.p-confirmdialog .p-button:last-child,
+.p-confirmdialog .p-button:last-of-type,
+.p-confirmdialog [class*="p-button"]:last-child,
+.p-confirmdialog [class*="p-button"]:last-of-type,
+.p-confirmdialog button[data-pc-section="rejectbutton"],
+.p-confirmdialog .p-button[data-pc-section="rejectbutton"],
+.p-confirmdialog button.p-button-text,
+.p-confirmdialog .p-button.p-button-text {
+  background: #424242 !important;
+  color: white !important;
+  border: 2px solid #424242 !important;
+}
+
+.p-confirmdialog button:last-child:hover,
+.p-confirmdialog button:last-of-type:hover,
+.p-confirmdialog .p-button:last-child:hover,
+.p-confirmdialog .p-button:last-of-type:hover,
+.p-confirmdialog [class*="p-button"]:last-child:hover,
+.p-confirmdialog [class*="p-button"]:last-of-type:hover,
+.p-confirmdialog button[data-pc-section="rejectbutton"]:hover,
+.p-confirmdialog .p-button[data-pc-section="rejectbutton"]:hover,
+.p-confirmdialog button.p-button-text:hover,
+.p-confirmdialog .p-button.p-button-text:hover {
+  background: #616161 !important;
+  border-color: #616161 !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 4px 12px rgba(97, 97, 97, 0.3) !important;
+}
+
+/* Footer du dialogue */
+.p-confirmdialog .p-dialog-footer,
+.p-confirmdialog [class*="p-dialog-footer"] {
+  display: flex !important;
+  gap: 10px !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  padding: 20px 25px !important;
+}
+
+/* Styles pour la classe personnalisée custom-confirm-dialog */
+.custom-confirm-dialog {
+  .p-dialog-footer {
+    display: flex !important;
+    gap: 10px !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    padding: 20px 25px !important;
+    
+    button {
+      padding: 8px 16px !important;
+      border-radius: 6px !important;
+      font-weight: 600 !important;
+      font-size: 14px !important;
+      border: none !important;
+      cursor: pointer !important;
+      transition: all 0.3s ease !important;
+      min-width: 80px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      text-transform: none !important;
+      letter-spacing: 0.5px !important;
+      position: relative !important;
+      overflow: hidden !important;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !important;
+      
+      /* Premier bouton (Yes) */
+      &:first-child,
+      &:first-of-type,
+      &[data-pc-section="acceptbutton"],
+      &.p-button-primary {
+        background: #e53935 !important;
+        color: white !important;
+        border: 2px solid #e53935 !important;
+        
+        &:hover {
+          background: #c62828 !important;
+          border-color: #c62828 !important;
+          transform: translateY(-1px) !important;
+          box-shadow: 0 4px 12px rgba(198, 40, 40, 0.3) !important;
+        }
+      }
+      
+      /* Deuxième bouton (No) */
+      &:last-child,
+      &:last-of-type,
+      &[data-pc-section="rejectbutton"],
+      &.p-button-text {
+        background: #424242 !important;
+        color: white !important;
+        border: 2px solid #424242 !important;
+        
+        &:hover {
+          background: #616161 !important;
+          border-color: #616161 !important;
+          transform: translateY(-1px) !important;
+          box-shadow: 0 4px 12px rgba(97, 97, 97, 0.3) !important;
+        }
+      }
+    }
+  }
+}
+
+/* Styles ultra-spécifiques pour les boutons de confirmation - Global */
+[data-pc-section="footer"] {
+  display: flex !important;
+  gap: 10px !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  padding: 20px 25px !important;
+}
+
+[data-pc-section="footer"] button,
+[data-pc-section="footer"] [data-pc-section="acceptbutton"],
+[data-pc-section="footer"] [data-pc-section="rejectbutton"] {
+  padding: 8px 16px !important;
+  border-radius: 6px !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  border: none !important;
+  cursor: pointer !important;
+  transition: all 0.3s ease !important;
+  min-width: 80px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-transform: none !important;
+  letter-spacing: 0.5px !important;
+  position: relative !important;
+  overflow: hidden !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !important;
+}
+
+/* Bouton Yes (Accept) - VERT */
+[data-pc-section="acceptbutton"] {
+  background: #4caf50 !important;
+  color: white !important;
+  border: 2px solid #4caf50 !important;
+}
+
+[data-pc-section="acceptbutton"]:hover {
+  background: #388e3c !important;
+  border-color: #388e3c !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3) !important;
+}
+
+/* Bouton No (Reject) - ROUGE */
+[data-pc-section="rejectbutton"] {
+  background: #f44336 !important;
+  color: white !important;
+  border: 2px solid #f44336 !important;
+}
+
+[data-pc-section="rejectbutton"]:hover {
+  background: #d32f2f !important;
+  border-color: #d32f2f !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 4px 12px rgba(244, 67, 54, 0.3) !important;
+}
+
+/* ===== STYLES ULTRA-AGRESSIFS POUR FORCER L'APPLICATION ===== */
+.modal-overlay .modal.edit-user-dialog {
+  .modal-header {
+    padding: 16px 24px !important;
+    margin: 0 !important;
+    border-radius: 12px 12px 0 0 !important;
+    
+    h3 {
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+  }
+  
+  .modal-form {
+    padding: 2rem !important;
+    max-width: 800px !important;
+    margin: 0 auto !important;
+    max-height: 60vh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    
+    .form-group {
+      margin-bottom: 1.5rem !important;
+      
+      label {
+        display: block !important;
+        margin-bottom: 0.5rem !important;
+        font-weight: 600 !important;
+        color: #374151 !important;
+      }
+      
+      .form-input,
+      .form-control {
+        width: 100% !important;
+        padding: 0.75rem 1rem !important;
+        border: 2px solid #e5e7eb !important;
+        border-radius: 8px !important;
+        font-size: 1rem !important;
+        transition: all 0.3s ease !important;
+        
+        &:focus {
+          outline: none !important;
+          border-color: #E98300 !important;
+          box-shadow: 0 0 0 3px rgba(233, 131, 0, 0.1) !important;
+        }
+      }
+      
+      .form-row {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 1rem !important;
+      }
+    }
+    
+    // Scrollbar personnalisée
+    &::-webkit-scrollbar {
+      width: 8px !important;
+    }
+    
+    &::-webkit-scrollbar-track {
+      background: #f1f3f4 !important;
+      border-radius: 4px !important;
+    }
+    
+    &::-webkit-scrollbar-thumb {
+      background: #E98300 !important;
+      border-radius: 4px !important;
+      
+      &:hover {
+        background: #ff6b35 !important;
+      }
+    }
+    
+    // Firefox scrollbar
+    scrollbar-width: thin !important;
+    scrollbar-color: #E98300 #f1f3f4 !important;
+  }
+  
+  .modal-actions {
+    display: flex !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    gap: 12px !important;
+    margin-top: 2rem !important;
+    padding: 1.5rem 2rem 2rem 2rem !important;
+    border-top: 1px solid #e5e7eb !important;
+    
+    .btn {
+      padding: 0.75rem 2rem !important;
+      border-radius: 8px !important;
+      font-weight: 600 !important;
+      cursor: pointer !important;
+      transition: all 0.3s ease !important;
+      border: none !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 0.5rem !important;
+      min-width: 110px !important;
+      justify-content: center !important;
+      
+      &.btn-secondary {
+        background: #1E3A8A !important;
+        color: white !important;
+        
+        &:hover {
+          background: #1e40af !important;
+          transform: translateY(-1px) !important;
+          box-shadow: 0 3px 8px rgba(30, 58, 138, 0.3) !important;
+        }
+      }
+      
+      &.btn-primary {
+        background: #1E3A8A !important;
+        color: white !important;
+        box-shadow: 0 4px 12px rgba(30, 58, 138, 0.3) !important;
+        
+        &:hover:not(:disabled) {
+          background: #1e40af !important;
+          transform: translateY(-1px) !important;
+          box-shadow: 0 6px 18px rgba(30, 58, 138, 0.4) !important;
+        }
+        
+        &:disabled {
+          background: #9ca3af !important;
+          cursor: not-allowed !important;
+          transform: none !important;
+          box-shadow: none !important;
+        }
+      }
+    }
+  }
+}
+
+/* ===== STYLES GLOBAUX POUR LA MODALE EDIT USER ===== */
+.edit-user-dialog {
+  .modal-header {
+    padding: 16px 24px !important;
+    margin: 0 !important;
+    border-radius: 12px 12px 0 0 !important;
+    
+    h3 {
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+  }
+  
+  .modal-form {
+    padding: 2rem !important;
+    max-width: 800px !important;
+    margin: 0 auto !important;
+    max-height: 60vh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    
+    .form-group {
+      margin-bottom: 1.5rem !important;
+      
+      label {
+        display: block !important;
+        margin-bottom: 0.5rem !important;
+        font-weight: 600 !important;
+        color: #374151 !important;
+      }
+      
+      .form-input,
+      .form-control {
+        width: 100% !important;
+        padding: 0.75rem 1rem !important;
+        border: 2px solid #e5e7eb !important;
+        border-radius: 8px !important;
+        font-size: 1rem !important;
+        transition: all 0.3s ease !important;
+        
+        &:focus {
+          outline: none !important;
+          border-color: #E98300 !important;
+          box-shadow: 0 0 0 3px rgba(233, 131, 0, 0.1) !important;
+        }
+      }
+      
+      .form-row {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 1rem !important;
+      }
+    }
+    
+    // Scrollbar personnalisée
+    &::-webkit-scrollbar {
+      width: 8px !important;
+    }
+    
+    &::-webkit-scrollbar-track {
+      background: #f1f3f4 !important;
+      border-radius: 4px !important;
+    }
+    
+    &::-webkit-scrollbar-thumb {
+      background: #E98300 !important;
+      border-radius: 4px !important;
+      
+      &:hover {
+        background: #ff6b35 !important;
+      }
+    }
+    
+    // Firefox scrollbar
+    scrollbar-width: thin !important;
+    scrollbar-color: #E98300 #f1f3f4 !important;
+  }
+  
+  .modal-actions {
+    display: flex !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    gap: 12px !important;
+    margin-top: 2rem !important;
+    padding: 1.5rem 2rem 2rem 2rem !important;
+    border-top: 1px solid #e5e7eb !important;
+    
+    .btn {
+      padding: 0.75rem 2rem !important;
+      border-radius: 8px !important;
+      font-weight: 600 !important;
+      cursor: pointer !important;
+      transition: all 0.3s ease !important;
+      border: none !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 0.5rem !important;
+      min-width: 110px !important;
+      justify-content: center !important;
+      
+      &.btn-secondary {
+        background: #1E3A8A !important;
+        color: white !important;
+        
+        &:hover {
+          background: #1e40af !important;
+          transform: translateY(-1px) !important;
+          box-shadow: 0 3px 8px rgba(30, 58, 138, 0.3) !important;
+        }
+      }
+      
+      &.btn-primary {
+        background: #1E3A8A !important;
+        color: white !important;
+        box-shadow: 0 4px 12px rgba(30, 58, 138, 0.3) !important;
+        
+        &:hover:not(:disabled) {
+          background: #1e40af !important;
+          transform: translateY(-1px) !important;
+          box-shadow: 0 6px 18px rgba(30, 58, 138, 0.4) !important;
+        }
+        
+        &:disabled {
+          background: #9ca3af !important;
+          cursor: not-allowed !important;
+          transform: none !important;
+          box-shadow: none !important;
+        }
+      }
+    }
+  }
+}

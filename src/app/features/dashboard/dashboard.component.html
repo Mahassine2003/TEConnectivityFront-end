@@ -1,0 +1,162 @@
+<div class="dashboard-container">
+  <!-- Navigation unifiée -->
+  <app-unified-navbar
+    [userName]="currentUser?.firstName || 'User'"
+    [userRole]="currentUser?.role || ''"
+    [showAccountButton]="true"
+    (accountClick)="showAccountInfo()"
+    (logout)="logout()">
+  </app-unified-navbar>
+
+  <!-- Contenu principal -->
+  <div class="main-content">
+    <div class="dashboard-card">
+      <!-- Welcome banner -->
+      <div class="welcome-banner">
+        <h1>Welcome to your personal space</h1>
+        <p>You are now successfully connected!</p>
+      </div>
+
+      <!-- Administration Section -->
+      <div class="admin-section" *ngIf="isAdmin()">
+        <h3>Administration</h3>
+        <div class="admin-grid">
+          <div class="admin-card" routerLink="/users">
+            <div class="card-content">
+              <h4>User Management</h4>
+            </div>
+          </div>
+
+          <div class="admin-card" routerLink="/planning">
+            <div class="card-content">
+              <h4>Planning Management</h4>
+            </div>
+          </div>
+
+          <div class="admin-card" routerLink="/leave-requests">
+            <div class="card-content">
+              <h4>Requests</h4>
+            </div>
+          </div>
+
+          <div class="admin-card" (click)="showMyTechnicians()">
+            <div class="card-content">
+              <h4>My Technicians</h4>
+            </div>
+          </div>
+        </div>
+
+        <!-- My Technicians Section for Admins -->
+        <div class="my-technicians-section" *ngIf="isAdmin() && showTechniciansList">
+          <h3>My Technicians</h3>
+          <div class="technicians-list" *ngIf="myTechnicians.length > 0">
+            <div class="technician-item" *ngFor="let technician of myTechnicians">
+              <div class="technician-info">
+                <span class="technician-name">{{ technician.firstName }} {{ technician.lastName }}</span>
+                <span class="technician-email">{{ technician.email }}</span>
+                <span class="technician-teid">{{ technician.teId }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="no-technicians" *ngIf="myTechnicians.length === 0">
+            <p>No technicians assigned to you yet.</p>
+          </div>
+        </div>
+
+                 <!-- Statistics Section for Admins -->
+         <div class="statistics-section" *ngIf="isAdmin()">
+           <h3>Technician Statistics</h3>
+          
+          <!-- Statistiques rapides -->
+          <div class="stats-cards">
+            <div class="stat-card">
+              <div class="stat-content">
+                <h4>Available Technicians</h4>
+                <span class="stat-number">{{ availableTechnicians }}</span>
+              </div>
+            </div>
+            
+            <div class="stat-card">
+              <div class="stat-content">
+                <h4>On Leave</h4>
+                <span class="stat-number">{{ techniciansOnLeaveCount }}</span>
+              </div>
+            </div>
+          </div>
+
+                     <!-- Plant Statistics -->
+           <div class="plant-stats">
+             <h4>Technicians by Plant</h4>
+            <div class="plant-stats-grid" *ngIf="assignedTechniciansByPlant.length > 0">
+              <div class="plant-stat-item" *ngFor="let plant of assignedTechniciansByPlant">
+                <div class="plant-name">{{ plant.plantName }}</div>
+                <div class="plant-count">{{ plant.count }} technician(s)</div>
+              </div>
+            </div>
+                         <div class="no-plant-stats" *ngIf="assignedTechniciansByPlant.length === 0">
+               <p>No data available for plants</p>
+             </div>
+          </div>
+
+          <!-- Bouton de rafraîchissement -->
+          <div class="refresh-section">
+            <button class="refresh-btn" (click)="refreshStatistics()">
+              Refresh Statistics
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Technician Section -->
+      <div class="technician-section" *ngIf="isTechnician()">
+        <h3>Technician Space</h3>
+        <div class="admin-grid">
+          <div class="admin-card" routerLink="/technician-dashboard">
+            <div class="card-content">
+              <h4>Go to Technician Dashboard</h4>
+              <p>Access your dedicated technician space</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account Information Modal -->
+  <div class="te-modal-custom">
+    <div class="modal-overlay" *ngIf="showAccountModal" (click)="closeAccountInfo()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h2>Account Information</h2>
+          <button class="close-btn" (click)="closeAccountInfo()">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="info-item">
+            <label>Full Name</label>
+            <span>{{ currentUser?.firstName }} {{ currentUser?.lastName || 'Not defined' }}</span>
+          </div>
+          <div class="info-item">
+            <label>Email</label>
+            <span>{{ currentUser?.email }}</span>
+          </div>
+          <div class="info-item">
+            <label>TE ID</label>
+            <span>{{ currentUser?.teId || 'Not defined' }}</span>
+          </div>
+          <div class="info-item">
+            <label>Station</label>
+            <span>{{ currentUser?.station || 'Not defined' }}</span>
+          </div>
+          <div class="info-item">
+            <label>Role</label>
+            <span class="te-badge te-badge--admin">{{ currentUser?.role }}</span>
+          </div>
+          <div class="info-item">
+            <label>Account Status</label>
+            <span class="te-badge te-badge--active">{{ currentUser?.accountStatus || 'Not defined' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
